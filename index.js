@@ -1,14 +1,18 @@
 const csvtojson = require('csvtojson');
 const fs = require('fs');
+const { X509Certificate } = require('crypto');
 const request = require('axios');
 
 
 
-async function appendPEMFromUrl(url, individualFiles=false) {
+async function appendPEMFromUrl(url, minimumCount, individualFiles=false) {
     console.log(`Downloading from URL ${url}`);
     const response = await request.get(url, { responseType: 'blob'});
     console.log('Parsing csv file');
     const jsonData = await csvtojson().fromString(response.data);
+    if (jsonData.length < minimumCount) {
+        throw new Error(`Expected at least ${minimumCount} certificates from ${url}, got ${jsonData.length}`);
+    }
     const output = []
     let i=0;
     for (const entry of jsonData) {
@@ -27,6 +31,8 @@ async function appendPEMFromUrl(url, individualFiles=false) {
         certPem = certPem.replace(/-----BEGIN CERTIFICATE-----\r\n\n/gm,"-----BEGIN CERTIFICATE-----\n");
         certPem = certPem.replace(/-----BEGIN CERTIFICATE-----\n\r\n/gm,"-----BEGIN CERTIFICATE-----\n");
 
+        // Throws if it is not a readable certificate
+        new X509Certificate(certPem);
 
         i+=1;
         // Add common Name and serial number
@@ -52,10 +58,10 @@ async function build() {
     const urlAlternativeHost = 'https://ccadb.my.salesforce-sites.com'
 
     // Add intermediate certificates
-    const ca_intermediate_bundle = await appendPEMFromUrl(urlAlternativeHost + '/mozilla/PublicAllIntermediateCertsWithPEMCSV');
+    const ca_intermediate_bundle = await appendPEMFromUrl(urlAlternativeHost + '/mozilla/PublicAllIntermediateCertsWithPEMCSV', 1000);
 
     // Add root certificates
-    const ca_root_bundle = await appendPEMFromUrl(urlAlternativeHost + '/mozilla/IncludedCACertificateReportPEMCSV');
+    const ca_root_bundle = await appendPEMFromUrl(urlAlternativeHost + '/mozilla/IncludedCACertificateReportPEMCSV', 100);
 
     fs.writeFileSync('ca_bundle/ca_intermediate_bundle.pem', ca_intermediate_bundle);
     fs.writeFileSync('ca_bundle/ca_root_bundle.pem', ca_root_bundle);

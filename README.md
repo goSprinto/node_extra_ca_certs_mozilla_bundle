@@ -40,7 +40,7 @@ You can use any of the above bundles with NODE_EXTRA_CA_CERTS.
 
 `npm install --save node_extra_ca_certs_mozilla_bundle`
 
-During the installation of the module, it downloads the latest certificates from the Mozilla database and builds the PEM file in `node_modules/node_extra_ca_certs_mozilla_bundle/ca_bundle` folder.
+The PEM files are part of this repository, in `ca_bundle`. Installing the module downloads nothing else and runs no script. They end up in the `node_modules/node_extra_ca_certs_mozilla_bundle/ca_bundle` folder.
 
 You can launch your script while using the above certificates using: 
 
@@ -52,6 +52,17 @@ for Windows use:
 ```
 npx cross-env NODE_EXTRA_CA_CERTS=node_modules/node_extra_ca_certs_mozilla_bundle/ca_bundle/ca_intermediate_root_bundle.pem node your_script.js
 ```
+
+### To update the certificates
+
+```
+npm install
+npm start
+```
+
+This downloads the current lists and rewrites the files in `ca_bundle`. Open a pull request with the result, and move the pinned commit in the projects that use this module after it is merged. Once a month is enough.
+
+`git log -1 --format=%cs -- ca_bundle` shows when the files last changed.
 
 ### To use the PEM file in code
 This is useful when you want to run as root or listen on privilege port like 80. Since in those situations the above environment variable does not work.
