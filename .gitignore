@@ -105,5 +105,4 @@ typings/
 package-lock.json
 
 dist
-ca_bundle
 .idea
